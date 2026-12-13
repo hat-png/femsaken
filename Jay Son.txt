@@ -1034,10 +1034,12 @@ Part.Massless = true
 Part.CanCollide = true
 Part.Transparency = 1
 Part.Size = Vector3new(0.1, 0.1, 0.1)
-Part.Anchored = true
+Part.Anchored = false
 Part.Parent = Rig
 return Part
 end
+local ReanimateDummy = CreateObject(Reanimate_Dummy")
+ReanimateDummy.CFrame = RigHumanoidRootPart.CFrame
 for Index, Descendant in next, GetDescendants(Rig) do
 if IsA(Descendant, "Attachment") then
 Attachments[Descendant.Name] = Descendant
@@ -1236,19 +1238,19 @@ Accessories = {
 
 { MeshId = "71367027767297", TextureId = "86745095380120", Name = "Chainsaw", Offset = CFrame.Angles(0.75, 1.57, 0)},--84451219120140
 { MeshId = "82149851412853", TextureId = "130342983866835", Name = "Machete", Offset = CFrame.Angles(Rad(0), 0, Rad(180))},--84451219120140
-{ MeshId = "127403731179315", TextureId = "136546192561005", Name = "Dummy", Offset = CFrame.new(0, -1, 0) * CFrame.Angles(Rad(0), Rad(180), Rad(0))},--84451219120140
+{ MeshId = "127403731179315", TextureId = "136546192561005", Name = "Reanimate_Dummy", Offset = CFrame.new(0, -1, 0) * CFrame.Angles(Rad(0), Rad(180), Rad(0))},--84451219120140
 -- Align Set 2
 { MeshId = "14952028037", TextureId = "14952070513", Name = "Chainsaw", Offset = CFrame.Angles(Rad(-25), Rad(0), Rad(180))},
 { MeshId = "5555532600", TextureId = "5555532634", Name = "Machete", Offset = CFrame.new(0, 0, 0) * CFrame.Angles(Rad(0), Rad(0), Rad(0))},
-{ MeshId = "8233279368", TextureId = "8233279473", Name = "Dummy", Offset = CFrame.new(0, -1, 0) * CFrame.Angles(Rad(0), Rad(180), Rad(0))},
+{ MeshId = "8233279368", TextureId = "8233279473", Name = "Reanimate_Dummy", Offset = CFrame.new(0, -1, 0) * CFrame.Angles(Rad(0), Rad(180), Rad(0))},
 -- Align Set 3
 { MeshId = "107492494696754", TextureId = "74020622641771", Name = "Chainsaw", Offset = CFrame.new(0.5, 0, 0) * CFrame.Angles(Rad(-155), Rad(90), Rad(0))},
 { MeshId = "111053060100658", TextureId = "112732772594408", Name = "Machete", Offset = CFrame.new(0, 0.55, -0.15) * CFrame.Angles(Rad(0), Rad(0), Rad(0))},
-{ MeshId = "129034819260278", TextureId = "103190156827623", Name = "Dummy", Offset = CFrame.new(0, 0.25, 0) * CFrame.Angles(Rad(0), Rad(180), Rad(0))},
+{ MeshId = "129034819260278", TextureId = "103190156827623", Name = "Reanimate_Dummy", Offset = CFrame.new(0, 0.25, 0) * CFrame.Angles(Rad(0), Rad(180), Rad(0))},
 -- Free
 { MeshId = "7547179386", TextureId = "7547152243", Name = "Chainsaw", Offset = CFrame.Angles(2.56, 1.57, 0)},--84451219120140
 { MeshId = "11524268570", TextureId = "11524268595", Name = "Machete", Offset = CFrame.new(0.15, 1.05, -1) * CFrame.Angles(Rad(-75), 0, Rad(180))},--84451219120140
-{ MeshId = "12495661615", TextureId = "12495666203", Name = "Dummy", Offset = CFrame.new(0, -1, 0)},--84451219120140
+{ MeshId = "12495661615", TextureId = "12495666203", Name = "Reanimate_Dummy", Offset = CFrame.new(0, -1, 0)},--84451219120140
 },
 
 ApplyDescription = true,
@@ -1294,6 +1296,26 @@ RightArm = Character:WaitForChild("Right Arm");
 LeftLeg = Character:WaitForChild("Left Leg");
 RightLeg = Character:WaitForChild("Right Leg");
 Humanoid = Character:WaitForChild("Humanoid");
+local ReanimateDummyPart = Character:WaitForChild("Reanimate_Dummy")
+
+local DummyWeld = Instance.new("Weld")
+DummyWeld.Name = "ReanimateDummyWeld"
+DummyWeld.Part0 = CharacterTable.RootPart
+DummyWeld.Part1 = ReanimateDummyPart
+DummyWeld.C0 = CFrame.new(0, -15, 0)
+DummyWeld.Parent = CharacterTable.RootPart
+
+local function AttachDummyToVictim(Victim)
+    DummyWeld.Part0 = Victim:WaitForChild("Torso")
+    DummyWeld.Part1 = ReanimateDummyPart
+    DummyWeld.C0 = CFrame.identity
+end
+
+local function RestoreDummyWeld()
+    DummyWeld.Part0 = CharacterTable.RootPart
+    DummyWeld.Part1 = ReanimateDummyPart
+    DummyWeld.C0 = CFrame.new(0, -15, 0)
+end
 }
 pcall(function()
 Character:FindFirstChild("Animate"):Destroy()
@@ -1886,6 +1908,7 @@ local RootConnection = Services.RunService.Heartbeat:Connect(function()
 Dummy.HumanoidRootPart.CFrame = CharacterTable.RootPart.CFrame
 end)
 Dummy.Parent = workspace
+AttachDummyToVictim(Dummy)
 AnimatorModule.RegisterRigJoints(Dummy)
 local GashingHitAnim = AnimatorModule.PlayAnim(Character, ScriptAssets.Animations.GashingHit, 1)
 GashingHitAnim.TimePosition = GashAnim.TimePosition
@@ -1894,6 +1917,7 @@ GashingHitAnim.Completed:Wait()
 RootConnection:Disconnect()
 PlayerFunctions.SetRootPartAnchor(false)
 AnimatorModule.UnregisterRigJoints(Dummy)
+RestoreDummyWeld()
 Dummy:Destroy()
 States.Input.HitGashing = false
 States.Input.Debounce = false
@@ -1924,6 +1948,7 @@ local RootConnection = Services.RunService.Heartbeat:Connect(function()
 Dummy.HumanoidRootPart.CFrame = CharacterTable.RootPart.CFrame
 end)
 Dummy.Parent = workspace
+AttachDummyToVictim(Dummy)
 AnimatorModule.RegisterRigJoints(Dummy)
 local KillAnim = AnimatorModule.PlayAnim(Character, ScriptAssets.Animations.Kill, 1)
 local KillVictimAnim = AnimatorModule.PlayAnim(Dummy, ScriptAssets.Animations.KillVictim, 1)
@@ -1931,6 +1956,7 @@ KillAnim.Completed:Wait()
 RootConnection:Disconnect()
 PlayerFunctions.SetRootPartAnchor(false)
 AnimatorModule.UnregisterRigJoints(Dummy)
+RestoreDummyWeld()
 Dummy:Destroy()
 States.Input.HitGashing = false
 States.Input.Debounce = false
@@ -1961,6 +1987,7 @@ local RootConnection = Services.RunService.Heartbeat:Connect(function()
 Dummy.HumanoidRootPart.CFrame = CharacterTable.RootPart.CFrame * CFrame.new(0, 0, -5) * CFrame.Angles(0, Rad(180), 0)
 end)
 Dummy.Parent = workspace
+AttachDummyToVictim(Dummy)
 AnimatorModule.RegisterRigJoints(Dummy)
 local KillAnim = AnimatorModule.PlayAnim(Character, ScriptAssets.Animations.KillGuest, 1)
 local KillVictimAnim = AnimatorModule.PlayAnim(Dummy, ScriptAssets.Animations.KillGuestVictim, 1)
@@ -1968,6 +1995,7 @@ KillAnim.Completed:Wait()
 RootConnection:Disconnect()
 PlayerFunctions.SetRootPartAnchor(false)
 AnimatorModule.UnregisterRigJoints(Dummy)
+RestoreDummyWeld()
 Dummy:Destroy()
 States.Input.HitGashing = false
 States.Input.Debounce = false
