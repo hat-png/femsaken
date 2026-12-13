@@ -1038,7 +1038,10 @@ Part.Anchored = false
 Part.Parent = Rig
 return Part
 end
-local ReanimateDummy = CreateObject(Reanimate_Dummy")
+local ReanimateDummy = CreateObject("Reanimate_Dummy")
+ReanimateDummy.CanCollide = false
+ReanimateDummy.CanTouch = false
+ReanimateDummy.CanQuery = false
 ReanimateDummy.CFrame = RigHumanoidRootPart.CFrame
 for Index, Descendant in next, GetDescendants(Rig) do
 if IsA(Descendant, "Attachment") then
@@ -1296,27 +1299,48 @@ RightArm = Character:WaitForChild("Right Arm");
 LeftLeg = Character:WaitForChild("Left Leg");
 RightLeg = Character:WaitForChild("Right Leg");
 Humanoid = Character:WaitForChild("Humanoid");
-local ReanimateDummyPart = Character:WaitForChild("Reanimate_Dummy")
+}
 
-local DummyWeld = Instance.new("Weld")
+-- dummy reanimation weld
+-- FIXED: this was inside the CharacterTable { } constructor above, which is a
+-- syntax error in Luau (no `local` allowed in a table constructor) and meant
+-- CharacterTable.RootPart was still nil when the weld was created.
+-- FIXED: use FindFirstChild, not WaitForChild. In Studio, Character is your
+-- real character, which never gets a Reanimate_Dummy part (only Empyrean.Rig
+-- does), so WaitForChild yielded forever and the script hung on load.
+local ReanimateDummyPart = Character:FindFirstChild("Reanimate_Dummy")
+local DummyWeld = nil
+
+local function AttachDummyToVictim(Victim)
+if not (DummyWeld and ReanimateDummyPart and Victim) then return end
+local VictimTorso = Victim:WaitForChild("Torso", 5)
+if not VictimTorso then return end
+DummyWeld.Part0 = VictimTorso
+DummyWeld.Part1 = ReanimateDummyPart
+DummyWeld.C0 = CFrame.identity
+DummyWeld.C1 = CFrame.identity
+end
+
+local function RestoreDummyWeld()
+if not (DummyWeld and ReanimateDummyPart) then return end
+DummyWeld.Part0 = CharacterTable.RootPart
+DummyWeld.Part1 = ReanimateDummyPart
+DummyWeld.C0 = CFrame.new(0, -15, 0)
+DummyWeld.C1 = CFrame.identity
+end
+
+if ReanimateDummyPart then
+ReanimateDummyPart.CanCollide = false
+ReanimateDummyPart.CanTouch = false
+ReanimateDummyPart.CanQuery = false
+DummyWeld = Instance.new("Weld")
 DummyWeld.Name = "ReanimateDummyWeld"
 DummyWeld.Part0 = CharacterTable.RootPart
 DummyWeld.Part1 = ReanimateDummyPart
 DummyWeld.C0 = CFrame.new(0, -15, 0)
-DummyWeld.Parent = CharacterTable.RootPart
-
-local function AttachDummyToVictim(Victim)
-    DummyWeld.Part0 = Victim:WaitForChild("Torso")
-    DummyWeld.Part1 = ReanimateDummyPart
-    DummyWeld.C0 = CFrame.identity
+DummyWeld.C1 = CFrame.identity
+DummyWeld.Parent = ReanimateDummyPart
 end
-
-local function RestoreDummyWeld()
-    DummyWeld.Part0 = CharacterTable.RootPart
-    DummyWeld.Part1 = ReanimateDummyPart
-    DummyWeld.C0 = CFrame.new(0, -15, 0)
-end
-}
 pcall(function()
 Character:FindFirstChild("Animate"):Destroy()
 CharacterTable.Humanoid:FindFirstChild("Animator"):Destroy()
@@ -1395,6 +1419,7 @@ AnimatorModule.UnregisterRigJoints = function(Rig: Model)
 AnimatorModule.Joints[Rig] = nil
 AnimatorModule.AnimDefaults[Rig] = nil
 AnimatorModule.JointTypes[Rig] = nil
+AnimatorModule.JointPaths[Rig] = nil
 if AnimatorModule.Rigs[Rig] then
 for i, v in pairs(AnimatorModule.Rigs[Rig]) do
 v:Stop()
@@ -1904,17 +1929,21 @@ GashAnim:Stop()
 PlayerFunctions.SetRootPartAnchor(true)
 AudioFunctions.PlayAttackSFX("rbxassetid://122639500353871")
 local Dummy = ScriptAssets.Objects.Dummy:Clone()
-local RootConnection = Services.RunService.Heartbeat:Connect(function()
-Dummy.HumanoidRootPart.CFrame = CharacterTable.RootPart.CFrame
-end)
+local DummyRoot = Dummy:FindFirstChild("HumanoidRootPart")
+if DummyRoot then DummyRoot.CFrame = CharacterTable.RootPart.CFrame end
 Dummy.Parent = workspace
+RootConnection = Services.RunService.Heartbeat:Connect(function()
+if DummyRoot and Dummy.Parent then
+DummyRoot.CFrame = CharacterTable.RootPart.CFrame
+end
+end)
 AttachDummyToVictim(Dummy)
 AnimatorModule.RegisterRigJoints(Dummy)
 local GashingHitAnim = AnimatorModule.PlayAnim(Character, ScriptAssets.Animations.GashingHit, 1)
 GashingHitAnim.TimePosition = GashAnim.TimePosition
 local GashingHitVictimAnim = AnimatorModule.PlayAnim(Dummy, ScriptAssets.Animations.GashingHitVictim, 1)
 GashingHitAnim.Completed:Wait()
-RootConnection:Disconnect()
+if RootConnection then RootConnection:Disconnect() end
 PlayerFunctions.SetRootPartAnchor(false)
 AnimatorModule.UnregisterRigJoints(Dummy)
 RestoreDummyWeld()
@@ -1944,16 +1973,20 @@ SlashAnim:Stop()
 PlayerFunctions.SetRootPartAnchor(true)
 AudioFunctions.PlayAttackSFX("rbxassetid://132254476381313")
 local Dummy = ScriptAssets.Objects.Dummy:Clone()
-local RootConnection = Services.RunService.Heartbeat:Connect(function()
-Dummy.HumanoidRootPart.CFrame = CharacterTable.RootPart.CFrame
-end)
+local DummyRoot = Dummy:FindFirstChild("HumanoidRootPart")
+if DummyRoot then DummyRoot.CFrame = CharacterTable.RootPart.CFrame end
 Dummy.Parent = workspace
+RootConnection = Services.RunService.Heartbeat:Connect(function()
+if DummyRoot and Dummy.Parent then
+DummyRoot.CFrame = CharacterTable.RootPart.CFrame
+end
+end)
 AttachDummyToVictim(Dummy)
 AnimatorModule.RegisterRigJoints(Dummy)
 local KillAnim = AnimatorModule.PlayAnim(Character, ScriptAssets.Animations.Kill, 1)
 local KillVictimAnim = AnimatorModule.PlayAnim(Dummy, ScriptAssets.Animations.KillVictim, 1)
 KillAnim.Completed:Wait()
-RootConnection:Disconnect()
+if RootConnection then RootConnection:Disconnect() end
 PlayerFunctions.SetRootPartAnchor(false)
 AnimatorModule.UnregisterRigJoints(Dummy)
 RestoreDummyWeld()
@@ -1983,16 +2016,20 @@ SlashAnim:Stop()
 PlayerFunctions.SetRootPartAnchor(true)
 AudioFunctions.PlayAttackSFX("rbxassetid://92647403294596")
 local Dummy = ScriptAssets.Objects.Dummy:Clone()
-local RootConnection = Services.RunService.Heartbeat:Connect(function()
-Dummy.HumanoidRootPart.CFrame = CharacterTable.RootPart.CFrame * CFrame.new(0, 0, -5) * CFrame.Angles(0, Rad(180), 0)
-end)
+local DummyRoot = Dummy:FindFirstChild("HumanoidRootPart")
+if DummyRoot then DummyRoot.CFrame = CharacterTable.RootPart.CFrame * CFrame.new(0, 0, -5) * CFrame.Angles(0, Rad(180), 0) end
 Dummy.Parent = workspace
+RootConnection = Services.RunService.Heartbeat:Connect(function()
+if DummyRoot and Dummy.Parent then
+DummyRoot.CFrame = CharacterTable.RootPart.CFrame * CFrame.new(0, 0, -5) * CFrame.Angles(0, Rad(180), 0)
+end
+end)
 AttachDummyToVictim(Dummy)
 AnimatorModule.RegisterRigJoints(Dummy)
 local KillAnim = AnimatorModule.PlayAnim(Character, ScriptAssets.Animations.KillGuest, 1)
 local KillVictimAnim = AnimatorModule.PlayAnim(Dummy, ScriptAssets.Animations.KillGuestVictim, 1)
 KillAnim.Completed:Wait()
-RootConnection:Disconnect()
+if RootConnection then RootConnection:Disconnect() end
 PlayerFunctions.SetRootPartAnchor(false)
 AnimatorModule.UnregisterRigJoints(Dummy)
 RestoreDummyWeld()
